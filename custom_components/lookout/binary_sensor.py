@@ -27,6 +27,7 @@ async def async_setup_entry(
         entities.append(LookoutSunVisible(coordinator, entry, key, camera["name"]))
         entities.append(LookoutFogDetected(coordinator, entry, key, camera["name"]))
         entities.append(LookoutRainDetected(coordinator, entry, key, camera["name"]))
+        entities.append(LookoutSnowDetected(coordinator, entry, key, camera["name"]))
     async_add_entities(entities)
 
 
@@ -95,3 +96,22 @@ class LookoutRainDetected(_BaseBinarySkyEntity):
     def is_on(self) -> bool | None:
         camera_data = (self.coordinator.data or {}).get(self._key, {})
         return camera_data.get("rain_detected")
+
+
+class LookoutSnowDetected(_BaseBinarySkyEntity):
+    """On only while snow is visibly falling, not when snow is lying."""
+
+    _attr_icon = "mdi:weather-snowy"
+
+    def __init__(self, coordinator, entry: ConfigEntry, key: str, camera_name: str) -> None:
+        super().__init__(coordinator, entry)
+        self._key = key
+        slug = slugify(camera_name)
+        self._attr_unique_id = f"{entry.entry_id}_{slug}_snow_detected"
+        self._attr_suggested_object_id = f"lookout_{slug}_snow_detected"
+        self._attr_name = f"{camera_name} Snow Detected"
+
+    @property
+    def is_on(self) -> bool | None:
+        camera_data = (self.coordinator.data or {}).get(self._key, {})
+        return camera_data.get("snow_detected")

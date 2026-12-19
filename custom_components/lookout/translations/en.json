@@ -7,7 +7,11 @@
         "data": {
           "llmvision_provider": "LLM Vision provider ID",
           "model": "Model",
-          "scan_interval_minutes": "Scan interval (minutes)"
+          "scan_interval_minutes": "Scan interval (minutes)",
+          "max_tokens": "Max output tokens"
+        },
+        "data_description": {
+          "max_tokens": "Upper limit on the model's reply length. If sensors go unavailable with a truncated response error, raise this. 600 suits most setups."
         }
       },
       "add_camera": {
@@ -37,7 +41,11 @@
         "data": {
           "llmvision_provider": "LLM Vision provider ID",
           "model": "Model",
-          "scan_interval_minutes": "Scan interval (minutes)"
+          "scan_interval_minutes": "Scan interval (minutes)",
+          "max_tokens": "Max output tokens"
+        },
+        "data_description": {
+          "max_tokens": "Upper limit on the model's reply length. If sensors go unavailable with a truncated response error, raise this. 600 suits most setups."
         }
       },
       "manage_cameras": {

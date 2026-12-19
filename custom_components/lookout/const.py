@@ -7,11 +7,14 @@ CONF_LLMVISION_PROVIDER = "llmvision_provider"
 CONF_MODEL = "model"
 CONF_CAMERAS = "cameras"
 CONF_SCAN_INTERVAL_MINUTES = "scan_interval_minutes"
+CONF_MAX_TOKENS = "max_tokens"
 
 # Defaults
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_SCAN_INTERVAL_MINUTES = 10
-DEFAULT_MAX_TOKENS = 250
+DEFAULT_MAX_TOKENS = 600
+MIN_MAX_TOKENS = 100
+MAX_MAX_TOKENS = 2000
 
 # Service used from the llmvision integration
 LLMVISION_DOMAIN = "llmvision"
@@ -36,7 +39,17 @@ def camera_key(index: int) -> str:
     return f"camera_{index + 1}"
 
 
-CAMERA_FIELDS = ["cloud_cover", "confidence", "sun_visible", "fog_detected", "fog_density", "rain_detected", "rain_intensity"]
+CAMERA_FIELDS = [
+    "cloud_cover",
+    "confidence",
+    "sun_visible",
+    "fog_detected",
+    "fog_density",
+    "rain_detected",
+    "rain_intensity",
+    "snow_detected",
+    "snow_intensity",
+]
 
 _CAMERA_SCHEMA_PROPERTIES = {
     "cloud_cover": {"type": "integer"},
@@ -46,6 +59,8 @@ _CAMERA_SCHEMA_PROPERTIES = {
     "fog_density": {"type": "integer"},
     "rain_detected": {"type": "boolean"},
     "rain_intensity": {"type": "integer"},
+    "snow_detected": {"type": "boolean"},
+    "snow_intensity": {"type": "integer"},
 }
 
 
@@ -106,7 +121,8 @@ For EACH image estimate:
 Rules:
 - Analyze only the visible sky and scene.
 - Ignore buildings, trees, vehicles and the ground EXCEPT where
-  specifically relevant to fog_detected or rain_detected above.
+  specifically relevant to fog_detected, rain_detected or
+  snow_detected above.
 - Thin cirrus clouds count toward cloud_cover.
 - Blue sky = 0% cloud_cover. Completely overcast = 100%.
 - sun_visible must NOT be true just because the scene is bright, shadows
@@ -114,14 +130,15 @@ Rules:
   counts.
 - CRITICAL: water droplets, streaks, blur, or smudges on the camera
   LENS ITSELF (not in the scene) are a camera/lens condition, not
-  weather. Do NOT set rain_detected or increase fog_density because of
-  marks on the lens - if the lens appears dirty, wet, or obstructed,
-  note this by keeping confidence LOW rather than reporting weather
+  weather. Do NOT set rain_detected or snow_detected, or increase
+  fog_density, because of marks, drops, frost or snow on the lens - if
+  the lens appears dirty, wet, or obstructed, note this by keeping
+  confidence LOW rather than reporting weather
   conditions you cannot actually verify through it.
 - If the sun is below the horizon: cloud_cover = 0, confidence = 100,
-  sun_visible = false. fog_detected/rain_detected may still be true if
-  visible under available lighting; if visibility is too low to tell,
-  set both false and keep confidence low.
+  sun_visible = false. fog_detected, rain_detected and snow_detected
+  may still be true if visible under available lighting; if visibility
+  is too low to tell, set them all false and keep confidence low.
 - Return integers only for numeric fields.
 - Return ONLY valid JSON matching the supplied schema{nesting_note}.
   No explanations, markdown or extra fields.
@@ -151,7 +168,17 @@ FIELD_RULES = """\
   visible. That combination usually means rain has already stopped
   and what you are seeing is residual wetness while conditions clear,
   not active rain.
-- rain_intensity: 0-100 (integer) if rain_detected is true, else 0"""
+- rain_intensity: 0-100 (integer) if rain_detected is true, else 0
+- snow_detected: true ONLY if snow is visibly falling in the scene
+  (flakes or streaks in the air, including bright specks near an
+  infrared night camera). White ground, snow on roofs or trees, frost
+  or ice alone do NOT count: they are leftover snow, not active
+  snowfall. If the sky is clear or the sun is visible, snow_detected
+  must be false even when the ground is white. Sleet (a mix of rain
+  and snow) may set both rain_detected and snow_detected.
+- snow_intensity: 0-100 (integer) if snow_detected is true, else 0.
+  Light flurries are low, heavy snowfall that reduces visibility is
+  high."""
 
 
 SINGLE_CAMERA_PROMPT = """\
@@ -162,7 +189,8 @@ One outdoor security camera image is provided.
 Rules:
 - Analyze only the visible sky and scene.
 - Ignore buildings, trees, vehicles and the ground EXCEPT where
-  specifically relevant to fog_detected or rain_detected above.
+  specifically relevant to fog_detected, rain_detected or
+  snow_detected above.
 - Thin cirrus clouds count toward cloud_cover.
 - Blue sky = 0% cloud_cover. Completely overcast = 100%.
 - sun_visible must NOT be true just because the scene is bright, shadows
@@ -170,14 +198,15 @@ Rules:
   counts.
 - CRITICAL: water droplets, streaks, blur, or smudges on the camera
   LENS ITSELF (not in the scene) are a camera/lens condition, not
-  weather. Do NOT set rain_detected or increase fog_density because of
-  marks on the lens - if the lens appears dirty, wet, or obstructed,
-  note this by keeping confidence LOW rather than reporting weather
+  weather. Do NOT set rain_detected or snow_detected, or increase
+  fog_density, because of marks, drops, frost or snow on the lens - if
+  the lens appears dirty, wet, or obstructed, note this by keeping
+  confidence LOW rather than reporting weather
   conditions you cannot actually verify through it.
 - If the sun is below the horizon: cloud_cover = 0, confidence = 100,
-  sun_visible = false. fog_detected/rain_detected may still be true if
-  visible under available lighting; if visibility is too low to tell,
-  set both false and keep confidence low.
+  sun_visible = false. fog_detected, rain_detected and snow_detected
+  may still be true if visible under available lighting; if visibility
+  is too low to tell, set them all false and keep confidence low.
 - Return integers only for numeric fields.
 - Return ONLY valid JSON matching the supplied schema, with the
   fields directly at the top level. No explanations, markdown or

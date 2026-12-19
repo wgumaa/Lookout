@@ -30,6 +30,9 @@ sun while the other side is shaded by cloud.
   The prompt also distinguishes water on the camera lens itself from
   rain in the scene, so a dirty or wet lens does not get reported as
   weather
+- Snow detection, true only while snow is visibly falling. White
+  ground, snow on roofs or frost alone do not count, so a snowy
+  landscape under a clear sky is not reported as snowing
 - Sun visibility, true only when the actual solar disc is visible, not
   just a bright or glary scene
 - Confidence scoring, per camera, lower when the view is limited,
@@ -42,6 +45,8 @@ sun while the other side is shaded by cloud.
   the horizon
 - Adjustable scan interval, a slider from 1 to 30 minutes right on the
   device page
+- Configurable maximum output tokens, for models that need more room
+  to finish their answer
 - Run Now button, forces an immediate analysis at any time, including
   at night
 - Last Update sensor, the timestamp of the last time the LLM was
@@ -107,7 +112,9 @@ Go to Settings, then Devices and Services, then Add Integration, and
 search for Lookout.
 
 1. Provider and model: enter your LLM Vision provider ID and model
-   name, and choose a scan interval from 1 to 30 minutes.
+   name, and choose a scan interval from 1 to 30 minutes. Max output
+   tokens defaults to 600, which suits most models; raise it if a
+   model's reply gets cut off.
 
    The provider ID is not something you choose or type freely. It is
    a code LLM Vision generates when you set up a provider. The
@@ -128,7 +135,7 @@ search for Lookout.
    matching the entities it just created.
 
 To add, rename, or remove cameras later, or to change the provider,
-model, or scan interval: Settings, then Devices and Services, then
+model, scan interval, or max output tokens: Settings, then Devices and Services, then
 Lookout, then Configure.
 
 ## On providers
@@ -150,6 +157,25 @@ was fixed in version 0.4.1, which adds the required
 additionalProperties: false to the schema. Confirmed working since
 the fix.
 
+Anthropic Claude: Haiku 5.5 (claude-haiku-5-5) is confirmed working
+through Lookout's full schema with two cameras, using LLM Vision's
+Anthropic provider. It needs an API key and prepaid credit from the
+Anthropic Console, which is billed separately from a Claude
+subscription. A two camera call used roughly 9,000 input tokens in
+testing, so cost depends on your polling interval and camera count;
+check your own usage page rather than relying on an estimate. One
+quirk: LLM Vision's Anthropic setup form may report "Invalid API key"
+when you type a model it does not know, even though the key is fine.
+Lookout sends its own model name on every call, so the form's default
+model does not matter. Enter a model the form accepts, then set the
+real one in Lookout's options.
+
+Lookout sends one model name to whichever provider you select. LLM
+Vision's global Fallback provider setting passes that same model name
+to the fallback provider, so a fallback on a different provider
+usually fails with an invalid response error. Leave the Fallback
+provider on No Fallback.
+
 OpenRouter: confirmed working using the model ID openrouter/free,
 OpenRouter's own free model router, which explicitly selects for
 models that support image input and structured output together. This
@@ -167,11 +193,14 @@ below for the same pattern).
 Local models through Ollama: results are model specific, not a
 blanket yes or no for local models in general.
 
-Confirmed working: qwen2.5vl produced correct, accurate, properly
-structured output, including the full nested per camera schema, in
-testing. This is a genuine fully local, fully free option and the
-current recommendation if you want to avoid a cloud provider
-entirely.
+Partly working: qwen2.5vl produced accurate, properly structured
+output when tested directly in LLM Vision, but failed through Lookout
+with a context size error ("request exceeds the available context size
+(2048 tokens)"), because Lookout's prompt and schema together are
+larger than Ollama's default context window. Raising the model's
+context length in Ollama may fix this; this has not been confirmed
+through Lookout. An earlier version of this README listed it as
+confirmed working, which was wrong.
 
 Fixed in single camera setups as of 0.5.0: glimpse-v1 produced
 correct, complete JSON when tested directly with a flat schema, but
@@ -252,7 +281,8 @@ with at least one local Ollama model.
 
 The model was cut off before finishing, which is more likely with
 reasoning models that spend part of their token budget "thinking"
-before answering; try a higher max_tokens value if testing manually.
+before answering; raise Max output tokens in Lookout's options
+(Configure), or max_tokens if testing manually. The default is 600.
 
 ### "Provider config not found"
 
@@ -266,18 +296,21 @@ and update it in Lookout's options.
 
 | Entity | Notes |
 |---|---|
-| sensor.lookout_sky_condition | Clear, Mostly Clear, Partly Cloudy, Mostly Cloudy, Overcast, Foggy, Rainy, or Night. Fog and rain take priority over the cloud based label. |
+| sensor.lookout_sky_condition | Clear, Mostly Clear, Partly Cloudy, Mostly Cloudy, Overcast, Foggy, Rainy, Snowy, or Night. Rain, then snow, then fog take priority over the cloud based label. |
 | sensor.lookout_effective_sky_obstruction | The higher of average cloud cover and average fog density. Use this for Adaptive Cover, not average cloud cover alone. |
 | sensor.lookout_average_cloud_cover | Average cloud cover across all cameras |
 | sensor.lookout_average_fog_density | Average fog and haze density across all cameras |
 | sensor.lookout_average_rain_intensity | Average rain intensity across all cameras |
+| sensor.lookout_average_snow_intensity | Average snow intensity across all cameras |
 | sensor.lookout_camera_cloud_cover | Per camera cloud cover |
 | sensor.lookout_camera_fog_density | Per camera fog and haze density |
 | sensor.lookout_camera_rain_intensity | Per camera rain intensity |
+| sensor.lookout_camera_snow_intensity | Per camera snow intensity |
 | sensor.lookout_camera_confidence | Per camera confidence, diagnostic |
 | binary_sensor.lookout_camera_sun_visible | True only if the solar disc is directly visible |
 | binary_sensor.lookout_camera_fog_detected | Shows as Wet or Dry, moisture device class |
 | binary_sensor.lookout_camera_rain_detected | Shows as Wet or Dry, moisture device class |
+| binary_sensor.lookout_camera_snow_detected | On only while snow is visibly falling |
 | sensor.lookout_last_update | Timestamp of the last successful LLM call, diagnostic |
 | number.lookout_scan_interval | Adjustable 1 to 30 minute polling interval |
 | button.lookout_run_now | Forces an immediate analysis, bypassing the daylight gate |
@@ -306,8 +339,8 @@ reasonable future addition if that turns out to matter in practice.
 Sky: improved sky classification, cloud density as distinct from
 simple percent cover, sunrise and sunset visibility.
 
-Weather: smoke detection and storm detection. Fog and rain are already
-implemented.
+Weather: smoke detection and storm detection. Fog, rain and snow are
+already implemented.
 
 Camera health: spider web detection, dirty lens detection, condensation
 detection, camera obstruction detection. This is deliberately not
@@ -325,6 +358,32 @@ cameras can actually see, focused on observation rather than
 automation itself.
 
 ## Changelog
+
+0.6.0
+
+Snow detection added. Each camera now reports snow_detected and
+snow_intensity, with new entities for each: a Snow Detected binary
+sensor and Snow Intensity sensor per camera, plus an Average Snow
+Intensity sensor. Sky Condition can now show Snowy, with priority rain,
+then snow, then fog. Snow counts only while it is visibly falling;
+white ground, snow on roofs or frost does not, and snow or frost on the
+lens is treated as a lens problem and lowers confidence instead.
+
+Max output tokens is now a setting in Configure. The default is 600,
+up from a fixed 250, which could cut off the JSON reply once more
+fields were requested. Existing installs pick up the new default
+without any action.
+
+Two things to know when updating. The dashboard card is only generated
+at setup, so an existing card will not show the new snow entities until
+you add them by hand or build a new card. And every call now asks for
+nine fields per camera instead of seven, so replies are slightly longer.
+
+Documentation: corrected the qwen2.5vl entry, which was wrongly listed
+as confirmed working when it fails through Lookout on Ollama's default
+context size. Added Anthropic Claude Haiku 5.5 as confirmed working,
+and a note that LLM Vision's Fallback provider setting passes Lookout's
+model name to the fallback provider and so fails across providers.
 
 0.5.0
 
@@ -364,9 +423,9 @@ affected either way.
 
 0.4.3
 
-Documentation update. Confirmed qwen2.5vl as a working, accurate,
-fully local model through Ollama, including with Lookout's full
-nested per camera schema. Documented gemma3, minimax-m3, and the
+Documentation update. Reported qwen2.5vl as accurate through Ollama
+when tested directly in LLM Vision (later corrected in 0.6.0: it fails
+through Lookout on the default context size). Documented gemma3, minimax-m3, and the
 nvidia nemotron reasoning model as not reliably producing valid
 structured output, and llama3.2-vision as failing due to an unrelated
 upstream Ollama bug. Added a note about manual testing requiring

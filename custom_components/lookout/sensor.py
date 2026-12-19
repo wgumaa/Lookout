@@ -23,6 +23,7 @@ async def async_setup_entry(
         LookoutAverageCloudCover(coordinator, entry),
         LookoutAverageFogDensity(coordinator, entry),
         LookoutAverageRainIntensity(coordinator, entry),
+        LookoutAverageSnowIntensity(coordinator, entry),
         LookoutEffectiveSkyObstruction(coordinator, entry),
         LookoutCondition(coordinator, entry),
         LookoutLastUpdate(coordinator, entry),
@@ -40,6 +41,9 @@ async def async_setup_entry(
         )
         entities.append(
             LookoutCameraRainIntensity(coordinator, entry, key, camera["name"])
+        )
+        entities.append(
+            LookoutCameraSnowIntensity(coordinator, entry, key, camera["name"])
         )
 
     async_add_entities(entities)
@@ -162,6 +166,40 @@ class LookoutCameraRainIntensity(_BaseSkyEntity):
         return camera_data.get("rain_intensity")
 
 
+class LookoutCameraSnowIntensity(_BaseSkyEntity):
+    _attr_native_unit_of_measurement = "%"
+    _attr_icon = "mdi:weather-snowy-heavy"
+
+    def __init__(self, coordinator, entry, key: str, camera_name: str) -> None:
+        super().__init__(coordinator, entry)
+        self._key = key
+        slug = slugify(camera_name)
+        self._attr_unique_id = f"{entry.entry_id}_{slug}_snow_intensity"
+        self._attr_suggested_object_id = f"lookout_{slug}_snow_intensity"
+        self._attr_name = f"{camera_name} Snow Intensity"
+
+    @property
+    def native_value(self):
+        camera_data = (self.coordinator.data or {}).get(self._key, {})
+        return camera_data.get("snow_intensity")
+
+
+class LookoutAverageSnowIntensity(_BaseSkyEntity):
+    _attr_native_unit_of_measurement = "%"
+    _attr_icon = "mdi:weather-snowy-heavy"
+
+    def __init__(self, coordinator, entry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_average_snow_intensity"
+        self._attr_suggested_object_id = "lookout_average_snow_intensity"
+        self._attr_name = "Average Snow Intensity"
+
+    @property
+    def native_value(self):
+        avg = _average_field(self.coordinator.data or {}, "snow_intensity")
+        return round(avg) if avg is not None else None
+
+
 class LookoutAverageFogDensity(_BaseSkyEntity):
     _attr_native_unit_of_measurement = "%"
     _attr_icon = "mdi:weather-fog"
@@ -247,11 +285,14 @@ class LookoutCondition(_BaseSkyEntity):
         if not camera_values:
             return None
 
-        # Rain and fog take priority over the cloud-based label, since
-        # a camera can show 0% cloud cover with fog or rain in front
-        # of it (e.g. clear sky above ground-level morning mist).
+        # Rain, snow and fog take priority over the cloud-based label,
+        # since a camera can show 0% cloud cover with fog or
+        # precipitation in front of it (e.g. clear sky above
+        # ground-level morning mist). Order: rain, then snow, then fog.
         if any(v.get("rain_detected") for v in camera_values):
             return "Rainy"
+        if any(v.get("snow_detected") for v in camera_values):
+            return "Snowy"
         if any(v.get("fog_detected") for v in camera_values):
             return "Foggy"
 

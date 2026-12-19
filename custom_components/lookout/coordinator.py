@@ -38,6 +38,7 @@ class LookoutCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         model: str,
         cameras: list[dict[str, str]],
         scan_interval_minutes: int,
+        max_tokens: int = DEFAULT_MAX_TOKENS,
     ) -> None:
         super().__init__(
             hass,
@@ -47,6 +48,7 @@ class LookoutCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self._provider = provider
         self._model = model
+        self._max_tokens = max_tokens
         # cameras: [{"entity_id": "camera.front", "name": "Entry"}, ...]
         self._cameras = cameras
         # Timestamp of the last time llmvision was actually called and
@@ -97,7 +99,7 @@ class LookoutCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "provider": self._provider,
                     "model": self._model,
                     "image_entity": image_entities,
-                    "max_tokens": DEFAULT_MAX_TOKENS,
+                    "max_tokens": self._max_tokens,
                     "response_format": "json",
                     "include_filename": True,
                     "structure": schema,

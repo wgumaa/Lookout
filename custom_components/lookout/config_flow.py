@@ -23,13 +23,27 @@ from homeassistant.helpers import selector
 from .const import (
     CONF_CAMERAS,
     CONF_LLMVISION_PROVIDER,
+    CONF_MAX_TOKENS,
     CONF_MODEL,
     CONF_SCAN_INTERVAL_MINUTES,
+    DEFAULT_MAX_TOKENS,
     DEFAULT_MODEL,
     DEFAULT_SCAN_INTERVAL_MINUTES,
     DOMAIN,
+    MAX_MAX_TOKENS,
+    MIN_MAX_TOKENS,
 )
 from .dashboard import build_dashboard_card_yaml
+
+_MAX_TOKENS_SELECTOR = selector.NumberSelector(
+    selector.NumberSelectorConfig(
+        min=MIN_MAX_TOKENS,
+        max=MAX_MAX_TOKENS,
+        step=50,
+        mode="box",
+        unit_of_measurement="tokens",
+    )
+)
 
 BASE_SETTINGS_SCHEMA = vol.Schema(
     {
@@ -42,6 +56,7 @@ BASE_SETTINGS_SCHEMA = vol.Schema(
                 min=1, max=30, step=1, mode="slider", unit_of_measurement="min"
             )
         ),
+        vol.Optional(CONF_MAX_TOKENS, default=DEFAULT_MAX_TOKENS): _MAX_TOKENS_SELECTOR,
     }
 )
 
@@ -65,6 +80,10 @@ def _base_settings_schema(defaults: dict[str, Any]) -> vol.Schema:
                     min=1, max=30, step=1, mode="slider", unit_of_measurement="min"
                 )
             ),
+            vol.Optional(
+                CONF_MAX_TOKENS,
+                default=defaults.get(CONF_MAX_TOKENS, DEFAULT_MAX_TOKENS),
+            ): _MAX_TOKENS_SELECTOR,
         }
     )
 

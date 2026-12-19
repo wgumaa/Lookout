@@ -31,6 +31,8 @@ def build_dashboard_card_yaml(cameras: list[dict[str, str]]) -> str:
         "    name: Average Fog Density",
         "  - entity: sensor.lookout_average_rain_intensity",
         "    name: Average Rain Intensity",
+        "  - entity: sensor.lookout_average_snow_intensity",
+        "    name: Average Snow Intensity",
         "  - entity: sensor.lookout_effective_sky_obstruction",
         "    name: Effective Sky Obstruction",
         "  - type: section",
@@ -51,6 +53,8 @@ def build_dashboard_card_yaml(cameras: list[dict[str, str]]) -> str:
             f"    name: {display_name} Fog Density",
             f"  - entity: sensor.lookout_{slug}_rain_intensity",
             f"    name: {display_name} Rain Intensity",
+            f"  - entity: sensor.lookout_{slug}_snow_intensity",
+            f"    name: {display_name} Snow Intensity",
         ]
 
     lines += [
