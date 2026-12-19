@@ -5,6 +5,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -70,11 +71,11 @@ class _BaseSkyEntity(CoordinatorEntity[LookoutCoordinator], SensorEntity):
     def __init__(self, coordinator: LookoutCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
         self._entry = entry
-        self._attr_device_info = {
-            "identifiers": {(DOMAIN, entry.entry_id)},
-            "name": DEVICE_NAME,
-            "manufacturer": "Lookout",
-        }
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=DEVICE_NAME,
+            manufacturer="Lookout",
+        )
 
 
 class LookoutCameraCloudCover(_BaseSkyEntity):

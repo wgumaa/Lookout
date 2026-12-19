@@ -66,24 +66,26 @@ sun while the other side is shaded by cloud.
 Lookout depends on the LLM Vision integration to actually call a
 vision model. Install and configure it first.
 
-1. Install HACS if you do not already have it. See
-   [hacs.xyz](https://hacs.xyz) for instructions.
-2. In Home Assistant, go to HACS, search for LLM Vision, and install
-   it.
-3. Restart Home Assistant.
-4. Go to Settings, then Devices and Services, then Add Integration,
+1. In Home Assistant, go to Settings, then Marketplace, search for
+   LLM Vision, and install it. Home Assistant 2026.11 and newer
+   include the Marketplace, which replaced HACS. On older versions,
+   install it through [HACS](https://hacs.xyz) instead. The first
+   time you install anything, Home Assistant asks you to accept a
+   notice about community projects.
+2. If Home Assistant asks for it, restart.
+3. Go to Settings, then Devices and Services, then Add Integration,
    and search for LLM Vision.
-5. Choose a provider. Google Gemini has a free tier and is a common
+4. Choose a provider. Google Gemini has a free tier and is a common
    starting point, but LLM Vision also supports OpenAI, Anthropic,
    local models through Ollama, and others.
-6. If you choose Google Gemini, you will need an API key from
+5. If you choose Google Gemini, you will need an API key from
    [Google AI Studio](https://aistudio.google.com/apikey). Paste it
    into the provider setup screen.
-7. Set a default model. Check your provider's current model list
+6. Set a default model. Check your provider's current model list
    before picking one, since models are periodically retired. As of
    this writing, Gemini 1.5 and 2.0 Flash have both been retired by
    Google; a current Gemini 3.x model is a safer choice.
-8. Submit the form. If you see an Invalid API key error, this
+7. Submit the form. If you see an Invalid API key error, this
    sometimes means the specific model you entered is no longer
    available rather than an actual problem with the key itself. Try a
    different, currently supported model.
@@ -93,7 +95,25 @@ ready to install Lookout.
 
 ## Installing Lookout
 
-### Via HACS, custom repository
+### Via the Marketplace, custom repository
+
+Lookout is not in the default catalog yet, so you add it by its
+address.
+
+1. In Home Assistant, go to Settings, then Marketplace.
+2. Choose Add from link and enter this repository's URL:
+   https://github.com/wgumaa/Lookout
+3. Adding a project by link needs a GitHub connection. Home Assistant
+   shows a code to enter at github.com/login/device. This only reads
+   public information and cannot access private repositories. You do
+   not need a GitHub account to install or update projects from the
+   default catalog, only to add one by link.
+4. Accept the notice about community projects, then install Lookout.
+5. Setup starts right away, with no restart needed for a new
+   integration. Updates do need a restart, and Home Assistant offers
+   one.
+
+### Via HACS (Home Assistant before 2026.11)
 
 1. In HACS, open the menu and choose Custom repositories.
 2. Add this repository's URL, category Integration.
@@ -358,6 +378,16 @@ cameras can actually see, focused on observation rather than
 automation itself.
 
 ## Changelog
+
+0.6.1
+
+Marketplace update. Home Assistant 2026.11 replaced HACS with a
+built-in Marketplace, so the install instructions now cover adding
+Lookout by link there, with the HACS steps kept for older versions.
+Added the brand icon and validation checks (hassfest and HACS) that
+the Marketplace catalog expects, and updated the device registration
+to the current DeviceInfo form. No change to detection, entities or
+settings.
 
 0.6.0
 
